@@ -1,27 +1,46 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Manrope, Poppins, Spline_Sans_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import { siteUrl } from "@/lib/env";
 import { RegisterSW } from "@/components/shell/RegisterSW";
 
-const bricolage = Bricolage_Grotesque({
+/*
+  The faces live in the repository, not on Google's servers.
+
+  `next/font/google` downloads every face during the build, so a build is only as
+  reliable as that download: when Vercel's builder could not reach the font host, the
+  preview failed with "Can't resolve '@vercel/turbopack-next/internal/font/google/font'"
+  — twice in a row, on a commit that had not touched a font. The files below are the
+  same Google Fonts, cut once and checked in, so the build needs nothing from outside.
+
+  How they were cut, so it can be done again: the variable TTFs from github.com/google/fonts,
+  the weight axis narrowed to the weights used (fontTools varLib.instancer), Bricolage's
+  optical-size and width axes pinned to their defaults (opsz 96, wdth 100 — the instance
+  Google serves when only weights are asked for), then subset to Latin and Latin
+  Extended with pyftsubset as woff2. Latin Extended is not optional here: č ć š ž đ are
+  in it, and contracts and receipts are written in Serbian.
+*/
+const bricolage = localFont({
   variable: "--font-bricolage",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  src: "./fonts/bricolage-grotesque.woff2",
+  weight: "500 800",
+  display: "swap",
 });
 
-const manrope = Manrope({
+const manrope = localFont({
   variable: "--font-manrope",
-  subsets: ["latin"],
   // 300 exists for one thing: the masthead, where the month is set light and wide.
-  weight: ["300", "400", "500", "600", "700", "800"],
+  src: "./fonts/manrope.woff2",
+  weight: "300 800",
+  display: "swap",
 });
 
-const splineMono = Spline_Sans_Mono({
+const splineMono = localFont({
   variable: "--font-spline-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  src: "./fonts/spline-sans-mono.woff2",
+  weight: "400 600",
+  display: "swap",
 });
 
 /*
@@ -36,10 +55,13 @@ const splineMono = Spline_Sans_Mono({
   It sets nothing else in the app, and no page but the Private overview has a glyph in it,
   so the file is fetched on that page and nowhere else.
 */
-const poppins = Poppins({
+const poppins = localFont({
   variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["600"],
+  src: "./fonts/poppins-600.woff2",
+  weight: "600",
+  display: "swap",
+  // Not preloaded, so the file is fetched only where the numeral is drawn.
+  preload: false,
 });
 
 const TITLE = "Zevern — one workspace for a freelance web designer";
