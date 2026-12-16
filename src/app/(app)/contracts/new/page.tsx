@@ -7,6 +7,8 @@ import { getContractTemplates, peekContractNumber } from "@/lib/data/contracts";
 import { createClient } from "@/lib/supabase/server";
 import { todayISO } from "@/lib/format";
 import { ContractComposer } from "@/components/contracts/ContractComposer";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { contractDate } from "@/lib/contracts/fill";
 
 export default async function NewContractPage({
   searchParams,
@@ -29,14 +31,16 @@ export default async function NewContractPage({
       <Link
         href="/contracts"
         transitionTypes={["zv-back"]}
-        className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted hover:text-ink"
+        className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" />
         Contracts
       </Link>
-      <h1 className="mb-4 font-display text-[22px] font-extrabold tracking-[-0.5px] text-ink">
-        New contract
-      </h1>
+      <PageHeader
+        kicker={`Contract ${number} · ${contractDate(todayISO())}`}
+        title="New contract"
+        lede="Pick who it is for. The names, numbers and price fill themselves in."
+      />
       <ContractComposer
         clients={clients.map((c) => ({
           id: c.id,

@@ -12222,3 +12222,27 @@ input[type="time"]:focus::-webkit-calendar-picker-indicator {
 .contract-template-card:hover .contract-template-thumb .contract-paper {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
+/* A blank on the paper that can be pressed to jump to its field, and the one being answered. */
+button.contract-blank {
+  font: inherit;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.contract-blank.is-clickable {
+  cursor: pointer;
+}
+.contract-blank.is-clickable:hover .contract-blank-line {
+  background: rgba(217, 164, 65, 0.32);
+}
+.contract-blank.is-active .contract-blank-line {
+  background: rgba(217, 164, 65, 0.45);
+  border-bottom-color: #b7832a;
+  box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.25);
+}
+.contract-blank.is-active .contract-blank-label {
+  color: #8a5d14;
+  font-weight: 600;
+}

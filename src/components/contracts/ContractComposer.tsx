@@ -1,17 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
-import { Wand2 } from "lucide-react";
+import { useActionState, useMemo, useRef, useState } from "react";
+import { ArrowDown, Check, CircleAlert, Sparkles } from "lucide-react";
 import { createContract, type ContractFormState } from "@/app/(app)/contracts/actions";
 import { Select } from "@/components/ui/Select";
 import { Field } from "@/components/ui/Field";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ContractDocument } from "./ContractDocument";
-import { blankLabel, fillBlanks, findBlanks, isKnownField, knownValues, type FillSources } from "@/lib/contracts/fill";
+import {
+  blankLabel,
+  fillBlanks,
+  findBlanks,
+  isKnownField,
+  knownValues,
+  type FillSources,
+} from "@/lib/contracts/fill";
 import { suggestTemplate } from "@/lib/contracts/suggest";
 import { templateAudience } from "@/lib/status";
+import { cn } from "@/lib/utils";
 import type { QuoteItem } from "@/lib/types";
 
 export type ComposerClient = NonNullable<FillSources["client"]> & {
@@ -35,12 +43,41 @@ export type ComposerTemplate = {
   entity: string | null;
 };
 
+/** A numbered step heading in the left column; the number turns into a tick once done. */
+function Step({
+  n,
+  title,
+  done,
+  children,
+}: {
+  n: number;
+  title: string;
+  done?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-3 flex items-center gap-2.5">
+      <span
+        className={cn(
+          "grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] font-bold",
+          done ? "border-gold bg-gold text-[#14161c]" : "border-line text-muted",
+        )}
+      >
+        {done ? <Check className="h-3.5 w-3.5" /> : n}
+      </span>
+      <h2 className="min-w-0 flex-1 text-[13.5px] font-bold text-ink">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
 /**
- * Making a contract: the choices on the left, the paper on the right.
+ * Making a contract, in three steps on the left and the paper on the right.
  *
- * The paper updates as the choices change, so the person sees exactly what will be saved
- * before saving it — which blanks the account filled, which ones it could not, and what
- * each answer does to the text. Nothing here is the contract yet; the server rebuilds the
+ * Who it is for, which template, what only you can answer. The paper follows every
+ * choice as it is made, and the two sides point at each other: press a line on the paper
+ * and the field that fills it is focused; focus a field and its line on the paper lights
+ * up and scrolls into view. Nothing here is the contract yet — the server rebuilds the
  * text from the same rows when the button is pressed.
  */
 export function ContractComposer({
@@ -81,28 +118,47 @@ export function ContractComposer({
   const template = templates.find((t) => t.id === templateId) ?? null;
 
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [active, setActive] = useState<string | null>(null);
+  const paper = useRef<HTMLDivElement>(null);
+  const side = useRef<HTMLFormElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  // Set while a press on the paper hands focus to a field, so that focus does not then
+  // scroll the paper back to the line the person is already looking at.
+  const fromPaper = useRef(false);
 
   const quote = quotes.find((q) => q.id === quoteId) ?? null;
   const quoteOptions = quotes.filter((q) => !clientId || !q.client_id || q.client_id === clientId);
 
   const known = useMemo(
     () =>
-      knownValues({
-        client,
-        profile,
-        accountEmail,
-        quote,
-        number,
-        date: today,
-      }) as Record<string, string>,
+      knownValues({ client, profile, accountEmail, quote, number, date: today }) as Record<
+        string,
+        string
+      >,
     [client, profile, accountEmail, quote, number, today],
   );
 
   const blanks = template ? findBlanks(template.body) : [];
   const toAnswer = blanks.filter((k) => !known[k]);
-  const fromAccount = blanks.length - toAnswer.length;
   const preview = template ? fillBlanks(template.body, { ...answers, ...known }) : null;
-  const left = preview ? preview.missing.length : 0;
+  const left = preview ? preview.missing : [];
+  const filled = blanks.length - left.length;
+  const pct = blanks.length ? Math.round((filled / blanks.length) * 100) : 100;
+
+  const groups = [
+    {
+      title: "Missing from your records",
+      hint: client
+        ? "Add these to the client or to Settings and every next contract fills them in."
+        : "Add these to Settings and every next contract fills them in.",
+      keys: toAnswer.filter(isKnownField),
+    },
+    {
+      title: "Only for this contract",
+      hint: null,
+      keys: toAnswer.filter((k) => !isKnownField(k)),
+    },
+  ].filter((g) => g.keys.length > 0);
 
   function chooseClient(id: string) {
     setClientId(id);
@@ -115,6 +171,35 @@ export function ContractComposer({
     const q = quotes.find((x) => x.id === id);
     if (q?.client_id && !clientId) setClientId(q.client_id);
   }
+
+  function showOnPaper(key: string) {
+    setActive(key);
+    if (fromPaper.current) {
+      fromPaper.current = false;
+      return;
+    }
+    const line = paper.current?.querySelector<HTMLElement>(`[data-blank="${CSS.escape(key)}"]`);
+    line?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function goToField(key: string) {
+    const el = side.current?.querySelector<HTMLElement>(`[data-answers="${CSS.escape(key)}"]`);
+    if (!el) return;
+    // Scroll only the step column, never the page: the paper stays where the person
+    // pressed it, and the field slides into view beside it. On a phone the column is not
+    // a scroller of its own, so the page moves instead.
+    const box = scroller.current;
+    if (box && box.scrollHeight > box.clientHeight) {
+      const offset = el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      box.scrollTo({ top: box.scrollTop + offset - box.clientHeight / 3, behavior: "smooth" });
+    } else {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    el.focus({ preventScroll: true });
+    setActive(key);
+  }
+
+  const nextBlank = left.find((k) => toAnswer.includes(k));
 
   if (templates.length === 0) {
     return (
@@ -133,92 +218,152 @@ export function ContractComposer({
     );
   }
 
+  const clientIncomplete = client && (!client.region || !client.entity);
+
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-      <form action={formAction} className="self-start rounded-card border border-line bg-surface p-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <form
+        ref={side}
+        action={formAction}
+        className="flex flex-col self-start overflow-hidden rounded-card border border-line bg-surface lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]"
+      >
         <input type="hidden" name="template_id" value={templateId} />
         <input type="hidden" name="client_id" value={clientId} />
         <input type="hidden" name="quote_id" value={quoteId} />
         <input type="hidden" name="answers" value={JSON.stringify(answers)} />
 
-        <Select
-          id="contract-client"
-          label="Client"
-          value={clientId}
-          onChange={(e) => chooseClient(e.target.value)}
-          placeholder="No client"
-          options={clients.map((c) => ({ value: c.id, label: c.name }))}
-          help={
-            client && (!client.region || !client.entity)
-              ? "Set this client's region and whether it is a company, and the right template is picked for you."
-              : undefined
-          }
-        />
-        <Select
-          id="contract-template"
-          label="Template"
-          value={templateId}
-          onChange={(e) => setPicked(e.target.value || null)}
-          placeholder="Choose…"
-          options={templates.map((t) => ({
-            value: t.id,
-            label: `${t.name} — ${templateAudience(t.region, t.entity)}`,
-          }))}
-          help={
-            suggested && suggested.id === templateId && !picked
-              ? "Suggested for this client."
-              : undefined
-          }
-        />
-        <Select
-          id="contract-quote"
-          label="Quote"
-          value={quoteId}
-          onChange={(e) => chooseQuote(e.target.value)}
-          placeholder="No quote"
-          options={quoteOptions.map((q) => ({ value: q.id, label: q.title }))}
-          help="Fills in the price and the scope."
-        />
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+          {/* 1 — who it is for */}
+          <section className="border-b border-line-soft p-4">
+            <Step n={1} title="Who it's for" done={!!clientId} />
+            <Select
+              id="contract-client"
+              label="Client"
+              value={clientId}
+              onChange={(e) => chooseClient(e.target.value)}
+              placeholder="No client"
+              options={clients.map((c) => ({ value: c.id, label: c.name }))}
+            />
+            {clientIncomplete && (
+              <div className="-mt-1 mb-3 flex gap-2 rounded-ctrl border border-gold/30 bg-gold/10 px-3 py-2 text-[12px] text-gold-hi">
+                <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Say whether this client is domestic or foreign, and a company or a person, and
+                  the template is picked for you.{" "}
+                  <Link
+                    href={`/clients?edit=${client.id}`}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    Edit client
+                  </Link>
+                </span>
+              </div>
+            )}
+            <Select
+              id="contract-quote"
+              label="Quote"
+              value={quoteId}
+              onChange={(e) => chooseQuote(e.target.value)}
+              placeholder="No quote"
+              options={quoteOptions.map((q) => ({ value: q.id, label: q.title }))}
+              help="Brings in the price and the scope."
+            />
+          </section>
 
-        {template && (
-          <div className="mt-1 border-t border-line-soft pt-3">
-            <div className="mb-2 flex items-center gap-2 text-[12px] text-muted">
-              <Wand2 className="h-3.5 w-3.5 text-gold" />
-              <span>
-                {fromAccount} filled from your data · {toAnswer.length} to answer
-              </span>
+          {/* 2 — which template */}
+          <section className="border-b border-line-soft p-4">
+            <Step n={2} title="Template" done={!!template}>
+              <Link
+                href="/contracts/templates"
+                className="text-[11.5px] font-semibold text-muted hover:text-ink"
+              >
+                Manage
+              </Link>
+            </Step>
+            <div role="radiogroup" aria-label="Template" className="space-y-2">
+              {templates.map((t) => {
+                const on = t.id === templateId;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setPicked(t.id)}
+                    className={cn(
+                      "flex w-full items-start gap-3 rounded-ctrl border px-3 py-2.5 text-left transition-colors",
+                      on
+                        ? "border-gold bg-active-bg"
+                        : "border-line hover:border-white/20 hover:bg-white/[0.03]",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border",
+                        on ? "border-gold" : "border-line",
+                      )}
+                    >
+                      {on && <span className="h-2 w-2 rounded-full bg-gold" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-ink">
+                        {t.name}
+                      </span>
+                      <span className="mt-0.5 block text-[11.5px] text-muted">
+                        {templateAudience(t.region, t.entity)}
+                      </span>
+                    </span>
+                    {suggested?.id === t.id && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-gold/15 px-2 py-0.5 text-[10.5px] font-bold text-gold">
+                        <Sparkles className="h-3 w-3" />
+                        Suggested
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            {/*
-              Two kinds of question, asked apart. A known blank the account could not
-              answer is a gap in a client or in Settings — answering it here fills this
-              contract only, so it says where to fix it for good. Everything else is a
-              question only this contract has.
-            */}
-            {[
-              {
-                title: "Missing from your records",
-                hint: client
-                  ? "Add these to the client or to Settings and every next contract fills them in."
-                  : "Add these to Settings and every next contract fills them in.",
-                keys: toAnswer.filter(isKnownField),
-              },
-              { title: "For this contract", hint: null, keys: toAnswer.filter((k) => !isKnownField(k)) },
-            ]
-              .filter((g) => g.keys.length > 0)
-              .map((g) => (
-                <div key={g.title} className="mb-2">
+          </section>
+
+          {/* 3 — what only the person can answer */}
+          {template && (
+            <section className="p-4">
+              <Step n={3} title="Fill in" done={left.length === 0}>
+                <span className="mono text-[11.5px] text-muted">
+                  {filled}/{blanks.length}
+                </span>
+              </Step>
+              <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                <div
+                  className="h-full rounded-full bg-gold transition-[width] duration-300"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              {groups.length === 0 && (
+                <p className="text-[12.5px] text-muted">
+                  Everything this template asks for came from your data.
+                </p>
+              )}
+              {groups.map((g) => (
+                <div key={g.title} className="mb-3">
                   <div className="mb-1 text-[10.5px] font-bold uppercase tracking-[0.07em] text-faint">
                     {g.title}
                   </div>
                   {g.hint && <p className="mb-2 text-[11.5px] text-muted">{g.hint}</p>}
                   {g.keys.map((key) => {
                     const i = toAnswer.indexOf(key);
+                    const common = {
+                      id: `contract-blank-${i}`,
+                      label: blankLabel(key),
+                      value: answers[key] ?? "",
+                      "data-answers": key,
+                      onFocus: () => showOnPaper(key),
+                      onBlur: () => setActive((a) => (a === key ? null : a)),
+                    };
                     return key === "quote.items" ? (
                       <Textarea
                         key={key}
-                        id={`contract-blank-${i}`}
-                        label={blankLabel(key)}
-                        value={answers[key] ?? ""}
+                        {...common}
                         onChange={(e) => setAnswers((a) => ({ ...a, [key]: e.target.value }))}
                         rows={3}
                         placeholder={"- Design\n- Build"}
@@ -226,9 +371,7 @@ export function ContractComposer({
                     ) : (
                       <Field
                         key={key}
-                        id={`contract-blank-${i}`}
-                        label={blankLabel(key)}
-                        value={answers[key] ?? ""}
+                        {...common}
                         onChange={(e) => setAnswers((a) => ({ ...a, [key]: e.target.value }))}
                         maxLength={2000}
                       />
@@ -236,33 +379,62 @@ export function ContractComposer({
                   })}
                 </div>
               ))}
-            {toAnswer.length > 0 && (
-              <p className="mb-3 text-[11.5px] text-faint">
-                Anything left empty stays a line to fill in by hand — you can also edit the text after.
-              </p>
-            )}
-          </div>
-        )}
+            </section>
+          )}
+        </div>
 
-        {state?.error && (
-          <p className="mb-3 rounded-ctrl border border-danger/40 bg-danger-bg px-3 py-2 text-[12px] text-danger">
-            {state.error}
+        <div className="border-t border-line bg-surface p-4">
+          {state?.error && (
+            <p className="mb-3 rounded-ctrl border border-danger/40 bg-danger-bg px-3 py-2 text-[12px] text-danger">
+              {state.error}
+            </p>
+          )}
+          <Button type="submit" variant="primary" className="w-full" disabled={pending || !template}>
+            {pending ? "Creating…" : "Create contract"}
+          </Button>
+          <p className="mt-2 text-center text-[11.5px] text-faint">
+            {left.length > 0
+              ? `${left.length} blank${left.length === 1 ? "" : "s"} will stay as lines to write in. You can edit the text after.`
+              : `Contract ${number} · ready to print`}
           </p>
-        )}
-
-        <Button type="submit" variant="primary" className="w-full" disabled={pending || !template}>
-          {pending ? "Creating…" : left > 0 ? `Create with ${left} blank${left === 1 ? "" : "s"}` : "Create contract"}
-        </Button>
+        </div>
       </form>
 
       <div className="min-w-0">
-        {preview ? (
-          <ContractDocument body={preview.text} className="shadow-[0_20px_60px_rgba(0,0,0,0.35)]" />
-        ) : (
-          <div className="rounded-card border border-dashed border-line p-10 text-center text-[13px] text-muted">
-            Choose a template to see the contract.
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[12px] text-muted">
+            <span className="font-semibold text-ink">Preview</span>
+            <span> · press a line on the page to fill it in</span>
           </div>
-        )}
+          {nextBlank && (
+            <button
+              type="button"
+              onClick={() => goToField(nextBlank)}
+              className="inline-flex items-center gap-1.5 rounded-pill border border-line px-3 py-1 text-[12px] font-semibold text-muted transition-colors hover:border-gold hover:text-gold-hi"
+            >
+              <ArrowDown className="h-3.5 w-3.5" />
+              Next blank
+            </button>
+          )}
+        </div>
+        <div ref={paper}>
+          {preview ? (
+            <ContractDocument
+              body={preview.text}
+              activeKey={active}
+              onBlankClick={(key) => {
+                if (!toAnswer.includes(key)) return showOnPaper(key);
+                fromPaper.current = true;
+                goToField(key);
+              }}
+              className="shadow-[0_20px_60px_rgba(0,0,0,0.35)]"
+            />
+          ) : (
+            <div className="rounded-card border border-dashed border-line p-10 text-center text-[13px] text-muted">
+              Pick a template to see the contract.
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

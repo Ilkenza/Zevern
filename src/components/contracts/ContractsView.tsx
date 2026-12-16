@@ -5,14 +5,27 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { contractStatusBadge } from "@/lib/status";
+import { contractStatusBadge, CONTRACT_STATUS_OPTIONS } from "@/lib/status";
+import { cn } from "@/lib/utils";
 import { findBlanks } from "@/lib/contracts/fill";
 import { formatDate } from "@/lib/format";
 import type { ContractWithClient } from "@/lib/types";
 
-export function ContractsView({ contracts }: { contracts: ContractWithClient[] }) {
-  const signed = contracts.filter((c) => c.status === "signed").length;
-  const waiting = contracts.filter((c) => c.status === "sent").length;
+export function ContractsView({
+  contracts: all,
+  status,
+}: {
+  contracts: ContractWithClient[];
+  status: string;
+}) {
+  const tabs = [{ value: "all", label: "All" }, ...CONTRACT_STATUS_OPTIONS].map((t) => ({
+    ...t,
+    count: t.value === "all" ? all.length : all.filter((c) => c.status === t.value).length,
+  }));
+  const shown = tabs.some((t) => t.value === status) ? status : "all";
+  const contracts = shown === "all" ? all : all.filter((c) => c.status === shown);
+  const signed = all.filter((c) => c.status === "signed").length;
+  const waiting = all.filter((c) => c.status === "sent").length;
 
   return (
     <div className="mx-auto max-w-300">
@@ -21,7 +34,7 @@ export function ContractsView({ contracts }: { contracts: ContractWithClient[] }
         title="Contracts"
         lede="Made from your templates, filled from your clients and quotes."
         stats={[
-          { label: "Contracts", value: String(contracts.length) },
+          { label: "Contracts", value: String(all.length) },
           { label: "Awaiting signature", value: String(waiting) },
           { label: "Signed", value: String(signed) },
         ]}
@@ -39,8 +52,26 @@ export function ContractsView({ contracts }: { contracts: ContractWithClient[] }
         }
       />
 
+      {all.length > 0 && (
+        <nav className="zv-seg mb-4 max-w-full overflow-x-auto sm:w-fit" aria-label="Filter by status">
+          {tabs.map((t) => (
+            <Link
+              key={t.value}
+              href={t.value === "all" ? "/contracts" : `/contracts?status=${t.value}`}
+              className={cn("whitespace-nowrap", shown === t.value && "is-on")}
+              aria-current={shown === t.value ? "page" : undefined}
+            >
+              {t.label}
+              <span className="mono text-[11px] opacity-70">{t.count}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+
       <Panel>
-        {contracts.length === 0 ? (
+        {all.length > 0 && contracts.length === 0 ? (
+          <p className="p-8 text-center text-[13px] text-muted">No contracts with this status.</p>
+        ) : contracts.length === 0 ? (
           <EmptyState
             icon={FilePenLine}
             title="No contracts yet"
