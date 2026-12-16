@@ -16,7 +16,7 @@ export function BusinessForm({ profile }: { profile: Profile | null }) {
   return (
     <form action={formAction} className="px-4 py-4">
       <p className="mb-3 text-[12px] text-muted">
-        Shown as the “From” details on your invoices.
+        Shown as the “From” details on your invoices, and filled into your contracts.
       </p>
 
       <Field
@@ -43,6 +43,22 @@ export function BusinessForm({ profile }: { profile: Profile | null }) {
         name="vat_id"
         defaultValue={profile?.vat_id ?? ""}
         placeholder="RS123456789"
+      />
+
+      <Field
+        label="Phone"
+        name="business_phone"
+        defaultValue={profile?.business_phone ?? ""}
+        placeholder="+381 …"
+        maxLength={60}
+      />
+      <Field
+        label="Bank account"
+        name="bank_account"
+        defaultValue={profile?.bank_account ?? ""}
+        placeholder="Where clients pay you"
+        help="Printed on contracts. For international clients you can put the IBAN here."
+        maxLength={120}
       />
 
       {state?.error && (

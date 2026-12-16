@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil, Printer, ArrowUpRight, FileUp } from "lucide-react";
+import { ArrowLeft, Pencil, Printer, ArrowUpRight, FileUp, FilePenLine } from "lucide-react";
 import { getQuote } from "@/lib/data/quotes";
 import { Panel } from "@/components/ui/Panel";
 import { Badge } from "@/components/ui/Badge";
@@ -59,6 +59,13 @@ export default async function QuoteDetailPage({
           >
             <Printer className="h-4 w-4" />
             Print
+          </Link>
+          <Link
+            href={`/contracts/new?quote=${quote.id}`}
+            className={buttonClasses("secondary")}
+          >
+            <FilePenLine className="h-4 w-4" />
+            Make contract
           </Link>
           {quote.invoice_id ? (
             <Link

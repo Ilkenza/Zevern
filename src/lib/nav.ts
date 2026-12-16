@@ -7,6 +7,7 @@ import {
   Users,
   ReceiptText,
   FileSpreadsheet,
+  FilePenLine,
   Sparkles,
   Wrench,
   Settings,
@@ -29,6 +30,7 @@ export type CountKey =
   | "seo"
   | "leads"
   | "quotes"
+  | "contracts"
   | "tools"
   | "privateTasks";
 
@@ -40,6 +42,7 @@ export type ModuleKey =
   | "clients"
   | "invoices"
   | "quotes"
+  | "contracts"
   | "seo"
   | "toolbox"
   /*
@@ -87,6 +90,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Clients", href: "/clients", icon: Users, countKey: "clients", moduleKey: "clients" },
   { label: "Invoices", href: "/invoices", icon: ReceiptText, countKey: "invoices", moduleKey: "invoices" },
   { label: "Quotes", href: "/quotes", icon: FileSpreadsheet, countKey: "quotes", moduleKey: "quotes" },
+  { label: "Contracts", href: "/contracts", icon: FilePenLine, countKey: "contracts", moduleKey: "contracts" },
   { label: "SEO / GEO", href: "/seo", icon: Sparkles, countKey: "seo", moduleKey: "seo" },
   { label: "Toolbox", href: "/toolbox", icon: Wrench, countKey: "tools", moduleKey: "toolbox" },
   { label: "Settings", href: "/settings", icon: Settings },
@@ -139,6 +143,7 @@ export const NEW_ITEMS: (NewItem & { moduleKey: ModuleKey })[] = [
   { label: "New task", href: "/tasks?new=1", icon: ListChecks, moduleKey: "tasks" },
   { label: "New invoice", href: "/invoices?new=1", icon: ReceiptText, moduleKey: "invoices" },
   { label: "New quote", href: "/quotes/new", icon: FileSpreadsheet, moduleKey: "quotes" },
+  { label: "New contract", href: "/contracts/new", icon: FilePenLine, moduleKey: "contracts" },
   { label: "New SEO check", href: "/seo?new=1", icon: Sparkles, moduleKey: "seo" },
 ];
 
@@ -205,6 +210,7 @@ export const MODULE_OPTIONS: { key: ModuleKey; label: string }[] = [
   { key: "clients", label: "Clients" },
   { key: "invoices", label: "Invoices" },
   { key: "quotes", label: "Quotes" },
+  { key: "contracts", label: "Contracts" },
   { key: "seo", label: "SEO / GEO" },
   { key: "toolbox", label: "Toolbox" },
   { key: "private", label: "Private — tasks and money" },

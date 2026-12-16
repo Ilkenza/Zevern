@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import {
   CLIENT_REGION_OPTIONS,
+  CLIENT_ENTITY_OPTIONS,
   CLIENT_TIER_OPTIONS,
   CHANNEL_OPTIONS,
   tierPriceHint,
@@ -110,6 +111,65 @@ export function ClientForm({
             })}
           </div>
         )}
+
+        {/*
+          What a contract needs and a quote never did. Company or person is the one that
+          matters most: with the region beside it, it decides which template a new
+          contract starts from.
+        */}
+        <div className="mb-2 mt-1 border-t border-line-soft pt-3 text-[10.5px] font-bold uppercase tracking-[0.07em] text-faint">
+          For contracts
+        </div>
+        <Select
+          label="Client is a"
+          name="entity"
+          defaultValue={client?.entity ?? ""}
+          placeholder="Select…"
+          options={CLIENT_ENTITY_OPTIONS}
+          help="With the region, picks the contract template."
+        />
+        <Textarea
+          label="Registered address"
+          name="legal_address"
+          rows={2}
+          defaultValue={client?.legal_address ?? ""}
+          placeholder="Street, city, country"
+          maxLength={1000}
+        />
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <Field
+            label="Tax ID (PIB / VAT)"
+            name="tax_id"
+            defaultValue={client?.tax_id ?? ""}
+            maxLength={60}
+          />
+          <Field
+            label="Company number (MB)"
+            name="company_no"
+            defaultValue={client?.company_no ?? ""}
+            maxLength={60}
+          />
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            defaultValue={client?.email ?? ""}
+            maxLength={320}
+          />
+          <Field
+            label="Phone"
+            name="phone"
+            defaultValue={client?.phone ?? ""}
+            maxLength={60}
+          />
+        </div>
+        <Field
+          label="Signs on their behalf"
+          name="represented_by"
+          defaultValue={client?.represented_by ?? ""}
+          placeholder="Name and role, e.g. Ana Jović, director"
+          maxLength={200}
+        />
 
         <Textarea
           label="Notes"

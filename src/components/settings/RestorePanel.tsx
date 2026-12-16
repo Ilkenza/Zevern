@@ -24,6 +24,8 @@ const LABEL: Record<RestoreTable, string> = {
   projects: "projects",
   invoices: "invoices",
   quotes: "quotes",
+  contract_templates: "contract templates",
+  contracts: "contracts",
   leads: "leads",
   tasks: "tasks",
   seo_checks: "SEO checks",

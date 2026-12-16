@@ -1,10 +1,12 @@
-import type { TextareaHTMLAttributes } from "react";
+import type { Ref, TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string;
   help?: string;
   error?: boolean;
+  /** React 19 passes `ref` as a prop; it rides the spread onto the textarea. */
+  ref?: Ref<HTMLTextAreaElement>;
 }
 
 export function Textarea({

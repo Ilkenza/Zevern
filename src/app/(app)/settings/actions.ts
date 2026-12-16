@@ -49,6 +49,8 @@ export async function saveBusiness(
   const business_email = String(formData.get("business_email") ?? "").trim() || null;
   const business_address = String(formData.get("business_address") ?? "").trim() || null;
   const vat_id = String(formData.get("vat_id") ?? "").trim() || null;
+  const business_phone = String(formData.get("business_phone") ?? "").trim() || null;
+  const bank_account = String(formData.get("bank_account") ?? "").trim() || null;
 
   const supabase = await createSupabaseServerClient();
   const {
@@ -58,7 +60,7 @@ export async function saveBusiness(
 
   const { error } = await supabase
     .from("profiles")
-    .update({ business_name, business_email, business_address, vat_id })
+    .update({ business_name, business_email, business_address, vat_id, business_phone, bank_account })
     .eq("id", user.id);
   if (error) return { error: saveErrorMessage(error) };
 

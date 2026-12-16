@@ -41,6 +41,9 @@ export const RESTORE_ORDER = [
   "projects",
   "invoices",
   "quotes",
+  // A contract points at its client, its quote and the template it was made from.
+  "contract_templates",
+  "contracts",
   "leads",
   "tasks",
   "seo_checks",

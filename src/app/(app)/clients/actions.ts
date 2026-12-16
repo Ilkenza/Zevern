@@ -22,6 +22,9 @@ export async function saveClient(
   const region = ["domestic", "foreign"].includes(regionRaw) ? regionRaw : null;
   const tierRaw = String(formData.get("tier") ?? "").trim();
   const tier = ["basic", "standard", "premium"].includes(tierRaw) ? tierRaw : null;
+  const entityRaw = String(formData.get("entity") ?? "").trim();
+  const entity = ["company", "person"].includes(entityRaw) ? entityRaw : null;
+  const opt = (name: string) => String(formData.get(name) ?? "").trim() || null;
 
   if (!name) return { error: "Name is required." };
 
@@ -37,6 +40,13 @@ export async function saveClient(
     business_type: businessType,
     region,
     tier,
+    entity,
+    legal_address: opt("legal_address"),
+    tax_id: opt("tax_id"),
+    company_no: opt("company_no"),
+    email: opt("email"),
+    phone: opt("phone"),
+    represented_by: opt("represented_by"),
   };
 
   if (id) {

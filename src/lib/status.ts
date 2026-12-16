@@ -29,6 +29,12 @@ export const CLIENT_REGION_OPTIONS: { value: string; label: string }[] = [
   { value: "foreign", label: "International (EUR/USD)" },
 ];
 
+/** Company or private person — decides which contract template a client gets. */
+export const CLIENT_ENTITY_OPTIONS: { value: string; label: string }[] = [
+  { value: "company", label: "Company" },
+  { value: "person", label: "Private person" },
+];
+
 export const CLIENT_TIER_OPTIONS: { value: string; label: string }[] = [
   { value: "basic", label: "Basic" },
   { value: "standard", label: "Standard" },
@@ -232,4 +238,36 @@ export function quoteStatusBadge(status: string): { variant: BadgeStatus; label:
     default:
       return { variant: "draft", label: "Draft" };
   }
+}
+
+export const CONTRACT_STATUSES = ["draft", "sent", "signed", "cancelled"] as const;
+export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
+
+export const CONTRACT_STATUS_OPTIONS: { value: ContractStatus; label: string }[] = [
+  { value: "draft", label: "Draft" },
+  { value: "sent", label: "Sent" },
+  { value: "signed", label: "Signed" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+export function contractStatusBadge(status: string): { variant: BadgeStatus; label: string } {
+  switch (status) {
+    case "signed":
+      return { variant: "ok", label: "Signed" };
+    case "sent":
+      return { variant: "pending", label: "Sent" };
+    case "cancelled":
+      return { variant: "danger", label: "Cancelled" };
+    default:
+      return { variant: "draft", label: "Draft" };
+  }
+}
+
+/** Who a contract template is written for, in words: "Domestic · Company", "Any client". */
+export function templateAudience(region: string | null, entity: string | null): string {
+  const parts = [
+    region === "domestic" ? "Domestic" : region === "foreign" ? "International" : null,
+    entity === "company" ? "Company" : entity === "person" ? "Private person" : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Any client";
 }

@@ -8,6 +8,7 @@ import { getInvoiceCount } from "@/lib/data/invoices";
 import { getCheckCount } from "@/lib/data/seo";
 import { getActiveLeadCount } from "@/lib/data/leads";
 import { getQuoteCount } from "@/lib/data/quotes";
+import { getContractCount } from "@/lib/data/contracts";
 import { getToolCount } from "@/lib/data/tools";
 import { getProfile } from "@/lib/data/profile";
 import { DefaultCurrencyProvider } from "@/lib/money/currency";
@@ -31,7 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     email: user.email ?? "",
   };
 
-  const [clients, projects, tasks, privateTasks, invoices, seo, leads, quotes, tools, profile] =
+  const [clients, projects, tasks, privateTasks, invoices, seo, leads, quotes, contracts, tools, profile] =
     await Promise.all([
       getClientCount(),
       getProjectCount(),
@@ -41,6 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       getCheckCount(),
       getActiveLeadCount(),
       getQuoteCount(),
+      getContractCount(),
       getToolCount(),
       getProfile(),
     ]);
@@ -53,6 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     seo,
     leads,
     quotes,
+    contracts,
     tools,
   };
   const hidden = profile?.hidden_modules ?? [];

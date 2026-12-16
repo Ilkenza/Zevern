@@ -24,6 +24,8 @@ export const EXPORT_TABLES = [
   "projects",
   "tasks",
   "quotes",
+  "contract_templates",
+  "contracts",
   "service_items",
   "invoices",
   "seo_checks",

@@ -12,6 +12,10 @@ export type OutreachTemplate = Tables<"outreach_templates">;
 export type ServiceItem = Tables<"service_items">;
 export type Quote = Tables<"quotes">;
 export type Tool = Tables<"tools">;
+export type ContractTemplate = Tables<"contract_templates">;
+export type Contract = Tables<"contracts">;
+
+export type ContractWithClient = Contract & { client: { name: string } | null };
 
 export type QuoteItem = { label: string; price: number; qty: number };
 
