@@ -53,7 +53,10 @@ export function ContractsView({
       />
 
       {all.length > 0 && (
-        <nav className="zv-seg mb-4 max-w-full overflow-x-auto sm:w-fit" aria-label="Filter by status">
+        <nav
+          className="zv-seg mb-4 max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0 max-sm:px-5 max-sm:[grid-auto-columns:max-content] overflow-x-auto sm:w-fit"
+          aria-label="Filter by status"
+        >
           {tabs.map((t) => (
             <Link
               key={t.value}
@@ -109,7 +112,7 @@ export function ContractsView({
                         <Link
                           href={`/contracts/${c.id}`}
                           transitionTypes={["zv-forward"]}
-                          className="block truncate hover:text-gold-hi"
+                          className="block hover:text-gold-hi max-sm:line-clamp-2 sm:truncate"
                         >
                           {c.title}
                         </Link>

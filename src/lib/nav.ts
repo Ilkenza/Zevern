@@ -82,17 +82,57 @@ export function workspaceFor(pathname: string): Workspace {
   return pathname === "/private" || pathname.startsWith("/private/") ? "private" : "work";
 }
 
+/*
+  The sidebar, in groups named for the stage of the work each screen belongs to.
+
+  Eleven lines in one column read as a list to be scanned top to bottom every time; four
+  short groups read as places, and the eye goes to the group before the line. The order
+  is the order a job moves in — find it, agree it, do it, get paid — so the list is
+  also a reminder of what comes next. Overview stands alone above them because it is
+  not a stage, it is all of them.
+
+  Settings is not a line here any more. It is about the account rather than the work,
+  so it lives with the account at the foot of the sidebar, beside signing out — and
+  that frees a line in the place people look most.
+*/
+export type NavGroup = { label: string | null; items: NavItem[] };
+
+export const NAV_GROUPS: NavGroup[] = [
+  { label: null, items: [{ label: "Overview", href: "/", icon: LayoutDashboard }] },
+  {
+    label: "Win work",
+    items: [
+      { label: "Leads", href: "/leads", icon: Send, countKey: "leads", moduleKey: "leads" },
+      { label: "Quotes", href: "/quotes", icon: FileSpreadsheet, countKey: "quotes", moduleKey: "quotes" },
+      { label: "Contracts", href: "/contracts", icon: FilePenLine, countKey: "contracts", moduleKey: "contracts" },
+    ],
+  },
+  {
+    label: "Do the work",
+    items: [
+      { label: "Clients", href: "/clients", icon: Users, countKey: "clients", moduleKey: "clients" },
+      { label: "Projects", href: "/projects", icon: FolderKanban, countKey: "projects", moduleKey: "projects" },
+      { label: "Tasks", href: "/tasks", icon: ListChecks, countKey: "tasks", moduleKey: "tasks" },
+    ],
+  },
+  {
+    label: "Get paid",
+    items: [
+      { label: "Invoices", href: "/invoices", icon: ReceiptText, countKey: "invoices", moduleKey: "invoices" },
+    ],
+  },
+  {
+    label: "Tools",
+    items: [
+      { label: "SEO / GEO", href: "/seo", icon: Sparkles, countKey: "seo", moduleKey: "seo" },
+      { label: "Toolbox", href: "/toolbox", icon: Wrench, countKey: "tools", moduleKey: "toolbox" },
+    ],
+  },
+];
+
+/** Every Freelance screen in one list, Settings included, for anything that needs them flat. */
 export const NAV_ITEMS: NavItem[] = [
-  { label: "Overview", href: "/", icon: LayoutDashboard },
-  { label: "Leads", href: "/leads", icon: Send, countKey: "leads", moduleKey: "leads" },
-  { label: "Projects", href: "/projects", icon: FolderKanban, countKey: "projects", moduleKey: "projects" },
-  { label: "Tasks", href: "/tasks", icon: ListChecks, countKey: "tasks", moduleKey: "tasks" },
-  { label: "Clients", href: "/clients", icon: Users, countKey: "clients", moduleKey: "clients" },
-  { label: "Invoices", href: "/invoices", icon: ReceiptText, countKey: "invoices", moduleKey: "invoices" },
-  { label: "Quotes", href: "/quotes", icon: FileSpreadsheet, countKey: "quotes", moduleKey: "quotes" },
-  { label: "Contracts", href: "/contracts", icon: FilePenLine, countKey: "contracts", moduleKey: "contracts" },
-  { label: "SEO / GEO", href: "/seo", icon: Sparkles, countKey: "seo", moduleKey: "seo" },
-  { label: "Toolbox", href: "/toolbox", icon: Wrench, countKey: "tools", moduleKey: "toolbox" },
+  ...NAV_GROUPS.flatMap((g) => g.items),
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -133,6 +173,33 @@ export const PRIVATE_NAV_ITEMS: NavItem[] = [
     in Setup, under `Your data`, where it can be reached without leaving.
   */
 ];
+/** The private half, grouped the same way: money first, because that is most of it. */
+export const PRIVATE_NAV_GROUPS: NavGroup[] = (() => {
+  const by = (href: string) => PRIVATE_NAV_ITEMS.find((i) => i.href === href)!;
+  return [
+    { label: null, items: [by("/private")] },
+    {
+      label: "Money",
+      items: [by("/private/money"), by("/private/budgets"), by("/private/upcoming"), by("/private/goals"), by("/private/debts")],
+    },
+    { label: "Life", items: [by("/private/tasks")] },
+    { label: "Set up", items: [by("/private/setup")] },
+  ];
+})();
+
+/*
+  The bar along the bottom of a phone: the four screens opened most, and More for the rest.
+
+  On a phone the whole sidebar sat behind a menu button in the top corner — two presses
+  and a reach for every move, which is why it felt like there was nowhere to go. Four
+  is what fits a thumb's width with room for words under the icons; everything else is
+  one press away under More, which opens the same grouped list as the desk.
+*/
+export const MOBILE_TABS: Record<Workspace, string[]> = {
+  work: ["/", "/leads", "/projects", "/tasks", "/invoices", "/clients"],
+  private: ["/private", "/private/money", "/private/upcoming", "/private/tasks"],
+};
+
 
 export type NavCounts = Partial<Record<CountKey, number>>;
 

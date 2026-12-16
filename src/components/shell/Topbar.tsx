@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Plus, Zap, X } from "lucide-react";
+import { Plus, Zap, X } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
 import { NEW_ITEMS, PRIVATE_NEW_ITEMS, workspaceFor } from "@/lib/nav";
 import type { ShellUser } from "./types";
@@ -12,13 +12,11 @@ export function Topbar({
   user,
   greeting,
   hidden = [],
-  onMenu,
 }: {
   user: ShellUser;
   /** Read from the server's clock in the layout — see `greetingFor`. */
   greeting: string;
   hidden?: string[];
-  onMenu: () => void;
 }) {
   /*
     Three states, because a menu that only has two cannot be watched leaving.
@@ -88,14 +86,16 @@ export function Topbar({
       style={{ viewTransitionName: "zv-topbar" }}
       className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-base/80 px-5 py-3 backdrop-blur lg:px-8"
     >
-      <button
-        onClick={onMenu}
-        aria-label="Open menu"
-        /* 44px under a finger — the same rule as the row controls, see `pointer: coarse`. */
-        className="zv-press rounded-ctrl p-1.5 text-muted hover:bg-white/4 hover:text-ink pointer-coarse:p-3 lg:hidden"
+      {/*
+        On a phone the menu lives in the bar along the bottom (More), so the corner holds
+        the mark instead of a second door to the same list.
+      */}
+      <span
+        aria-hidden
+        className="zv-mark flex h-7 w-7 shrink-0 items-center justify-center rounded-ctrl bg-gold text-on-gold lg:hidden"
       >
-        <Menu className="h-5 w-5" />
-      </button>
+        <span className="font-display text-[15px] font-extrabold">Z</span>
+      </span>
 
       <div className="min-w-0 flex-1">
         <div className="truncate font-display text-[16px] font-bold tracking-[-0.3px] text-ink">

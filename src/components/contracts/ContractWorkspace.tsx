@@ -148,6 +148,10 @@ export function ContractWorkspace({
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
           <div ref={paper} className="min-w-0">
+            {/* Phone: where it stands, in one line above the paper instead of a card. */}
+            <div className="mb-4 lg:hidden">
+              <StatusRail id={id} current={current} onChange={setCurrent} signedOn={facts.signedOn} compact />
+            </div>
             <ContractDocument
               body={body}
               activeKey={active}
@@ -156,8 +160,10 @@ export function ContractWorkspace({
             />
           </div>
 
-          <aside className="order-first min-w-0 space-y-4 self-start lg:order-none lg:sticky lg:top-20">
-            <StatusRail id={id} current={current} onChange={setCurrent} signedOn={facts.signedOn} />
+          <aside className="min-w-0 space-y-4 self-start lg:sticky lg:top-20">
+            <div className="max-lg:hidden">
+              <StatusRail id={id} current={current} onChange={setCurrent} signedOn={facts.signedOn} />
+            </div>
 
             <section className="rounded-card border border-line bg-surface p-4">
               <h2 className="mb-3 text-[13px] font-bold text-ink">Between</h2>
@@ -248,11 +254,14 @@ function StatusRail({
   current,
   onChange,
   signedOn,
+  compact = false,
 }: {
   id: string;
   current: string;
   onChange: (s: string) => void;
   signedOn: string | null;
+  /** One row of three buttons, for a phone, instead of the road drawn down a card. */
+  compact?: boolean;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -270,6 +279,49 @@ function StatusRail({
         setError(result.error);
       }
     });
+  }
+
+  if (compact) {
+    return (
+      <section aria-label="Status" aria-busy={pending}>
+        <div className={cn("zv-seg mb-1.5", cancelled && "opacity-45")}>
+          {STEPS.map((s, i) => {
+            const on = !cancelled && i === reached;
+            return (
+              <button
+                key={s.value}
+                type="button"
+                disabled={pending || on}
+                aria-pressed={on}
+                className={cn(on && "is-on")}
+                onClick={() => move(s.value)}
+              >
+                {!cancelled && i < reached && <Check className="h-3.5 w-3.5 text-gold" />}
+                {s.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex items-center justify-between gap-3 text-[11.5px]">
+          <span className="text-faint">
+            {cancelled
+              ? "Cancelled"
+              : current === "signed" && signedOn
+                ? `Signed on ${contractDate(signedOn)}`
+                : STEPS[Math.max(reached, 0)].hint}
+          </span>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => move(cancelled ? "draft" : "cancelled")}
+            className="font-semibold text-faint hover:text-ink"
+          >
+            {cancelled ? "Reopen as draft" : "Mark as cancelled"}
+          </button>
+        </div>
+        {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
+      </section>
+    );
   }
 
   return (

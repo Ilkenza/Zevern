@@ -3,6 +3,7 @@
 import { useState, ViewTransition } from "react";
 import { X } from "lucide-react";
 import { Sidebar } from "./Sidebar";
+import { MobileTabBar } from "./MobileTabBar";
 import { Topbar } from "./Topbar";
 import type { ShellUser } from "./types";
 import type { NavCounts } from "@/lib/nav";
@@ -101,15 +102,16 @@ export function AppShell({
           user={user}
           greeting={greeting}
           hidden={hidden}
-          onMenu={() => setDrawerOpen(true)}
         />
         <ViewTransition
           enter={{ "zv-forward": "zv-forward", "zv-back": "zv-back", default: "zv-in" }}
           exit={{ "zv-forward": "zv-forward", "zv-back": "zv-back", default: "zv-in" }}
         >
-          <main className="flex-1 px-5 py-6 lg:px-8">{children}</main>
+          <main className="zv-main flex-1 px-5 py-6 lg:px-8">{children}</main>
         </ViewTransition>
       </div>
+
+      <MobileTabBar hidden={hidden} onMore={() => setDrawerOpen(true)} />
     </div>
   );
 }

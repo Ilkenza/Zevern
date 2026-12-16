@@ -12246,3 +12246,37 @@ button.contract-blank {
   color: #8a5d14;
   font-weight: 600;
 }
+@media (max-width: 640px) {
+  .contract-blank {
+    min-width: 96px;
+  }
+  .contract-paper table {
+    font-size: 11.5px;
+  }
+  .contract-paper th,
+  .contract-paper td {
+    padding: 5px 6px;
+  }
+  .contract-template-thumb {
+    height: 120px;
+  }
+}
+
+/* -------------------------------------------------------------- the phone's tab bar
+   Its height is a variable so anything else pinned to the bottom of a phone — the
+   create button on a new contract — can stand on top of it instead of under it. */
+:root {
+  --zv-tabbar-h: 0px;
+}
+@media (max-width: 1023px) {
+  :root {
+    --zv-tabbar-h: calc(60px + env(safe-area-inset-bottom));
+  }
+  .zv-tabbar {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* The last thing on a page must not sit under the bar. */
+  .zv-main {
+    padding-bottom: calc(var(--zv-tabbar-h) + 24px);
+  }
+}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowDown, Check, CircleAlert, Sparkles } from "lucide-react";
 import { createContract, type ContractFormState } from "@/app/(app)/contracts/actions";
 import { Select } from "@/components/ui/Select";
@@ -125,6 +126,9 @@ export function ContractComposer({
   // Set while a press on the paper hands focus to a field, so that focus does not then
   // scroll the paper back to the line the person is already looking at.
   const fromPaper = useRef(false);
+  // On a phone the steps and the paper do not fit side by side, so they take turns:
+  // one switch at the top, and the button to make the contract always at the bottom.
+  const [pane, setPane] = useState<"fill" | "preview">("fill");
 
   const quote = quotes.find((q) => q.id === quoteId) ?? null;
   const quoteOptions = quotes.filter((q) => !clientId || !q.client_id || q.client_id === clientId);
@@ -183,6 +187,10 @@ export function ContractComposer({
   }
 
   function goToField(key: string) {
+    if (pane !== "fill" && window.matchMedia("(max-width: 1023px)").matches) {
+      // The steps have to be on screen before the field in them can be found.
+      flushSync(() => setPane("fill"));
+    }
     const el = side.current?.querySelector<HTMLElement>(`[data-answers="${CSS.escape(key)}"]`);
     if (!el) return;
     // Scroll only the step column, never the page: the paper stays where the person
@@ -221,18 +229,58 @@ export function ContractComposer({
   const clientIncomplete = client && (!client.region || !client.entity);
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-      <form
-        ref={side}
-        action={formAction}
-        className="flex flex-col self-start overflow-hidden rounded-card border border-line bg-surface lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]"
-      >
-        <input type="hidden" name="template_id" value={templateId} />
-        <input type="hidden" name="client_id" value={clientId} />
-        <input type="hidden" name="quote_id" value={quoteId} />
-        <input type="hidden" name="answers" value={JSON.stringify(answers)} />
+    <form
+      ref={side}
+      action={formAction}
+      className="grid grid-cols-1 gap-5 pb-36 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:pb-0"
+    >
+      <input type="hidden" name="template_id" value={templateId} />
+      <input type="hidden" name="client_id" value={clientId} />
+      <input type="hidden" name="quote_id" value={quoteId} />
+      <input type="hidden" name="answers" value={JSON.stringify(answers)} />
 
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+      {/* Phone only: the steps or the paper, one at a time. */}
+      <div className="sticky top-[68px] z-20 -mx-5 bg-base/90 px-5 py-2 backdrop-blur lg:hidden">
+        <div className="zv-seg mb-0" role="tablist" aria-label="Show">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pane === "fill"}
+            className={cn(pane === "fill" && "is-on")}
+            onClick={() => setPane("fill")}
+          >
+            Fill in
+            <span className="mono text-[11px] opacity-70">
+              {filled}/{blanks.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pane === "preview"}
+            className={cn(pane === "preview" && "is-on")}
+            onClick={() => {
+              setPane("preview");
+              window.scrollTo({ top: 0 });
+            }}
+          >
+            Preview
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "flex flex-col self-start overflow-hidden rounded-card border border-line bg-surface lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]",
+          // `contents` rather than hidden: the steps go, the pinned button stays.
+          pane !== "fill" && "max-lg:contents",
+        )}
+      >
+
+        <div
+          ref={scroller}
+          className={cn("min-h-0 flex-1 overflow-y-auto", pane !== "fill" && "max-lg:hidden")}
+        >
           {/* 1 — who it is for */}
           <section className="border-b border-line-soft p-4">
             <Step n={1} title="Who it's for" done={!!clientId} />
@@ -383,7 +431,7 @@ export function ContractComposer({
           )}
         </div>
 
-        <div className="border-t border-line bg-surface p-4">
+        <div className="border-t border-line bg-surface p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--zv-tabbar-h)] max-lg:z-30 max-lg:border-line max-lg:bg-base/95 max-lg:px-5 max-lg:pb-4 max-lg:backdrop-blur">
           {state?.error && (
             <p className="mb-3 rounded-ctrl border border-danger/40 bg-danger-bg px-3 py-2 text-[12px] text-danger">
               {state.error}
@@ -398,13 +446,13 @@ export function ContractComposer({
               : `Contract ${number} · ready to print`}
           </p>
         </div>
-      </form>
+      </div>
 
-      <div className="min-w-0">
+      <div className={cn("min-w-0", pane !== "preview" && "max-lg:hidden")}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="text-[12px] text-muted">
             <span className="font-semibold text-ink">Preview</span>
-            <span> · press a line on the page to fill it in</span>
+            <span> · press a line to fill it in</span>
           </div>
           {nextBlank && (
             <button
@@ -436,6 +484,6 @@ export function ContractComposer({
           )}
         </div>
       </div>
-    </div>
+    </form>
   );
 }
